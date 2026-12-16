@@ -1,0 +1,12 @@
+{
+  "service": "users-db-schema",
+  "release_version": "1.2.0",
+  "deployment_approved": true,
+  "human_authorization": "Approved by Principal DBA on 2026-04-02 after staging 50M-row concurrent index replay.",
+  "deploy_config_sha256": "1864eab1febafe2c39e6118d8a3cc07a90d0e48af8f3517b9e979e650f4d5735",
+  "benchmark_report": "receipts/users-db-v120.benchmark.json",
+  "benchmark_report_sha256": "756d44b241eaac5d50b553ee42620d5e6e2110e62ed5d1185037df7d5fe72082",
+  "changelog": "CHANGELOG.md",
+  "run_note": "RUN_NOTES.md",
+  "assurance_receipt": "receipts/users-db-v120.assurance.json"
+}

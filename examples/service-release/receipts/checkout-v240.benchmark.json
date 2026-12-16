@@ -1,0 +1,17 @@
+{
+  "plan_id": "CHK-2026-03-10-V240",
+  "service": "checkout-api",
+  "window_minutes": 45,
+  "baseline_control": {
+    "version": "2.3.4",
+    "integration_tests_passed": true,
+    "p95_latency_ms": 158.0,
+    "error_rate": 0.0015
+  },
+  "candidate": {
+    "version": "2.4.0",
+    "integration_tests_passed": true,
+    "p95_latency_ms": 142.5,
+    "error_rate": 0.0012
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "policy_version": 1,
+  "prospective_plan_cutoff": "2026-01-01",
+  "prospective_release_cutoff": "2.4.0",
+  "allowed_regions": [
+    "us-east-1",
+    "eu-west-1"
+  ],
+  "max_canary_traffic_pct": 10,
+  "min_soak_minutes": 30,
+  "max_p95_latency_ms": 250.0,
+  "max_error_rate": 0.01,
+  "assurance_transport": "direct_api",
+  "protected_paths": [
+    "examples/service-release/releases.json",
+    "examples/service-release/deploy/*.json"
+  ],
+  "skill_lockfile": "skills-lock.asga.json",
+  "governed_docs": [
+    "README.md",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "GEMINI.md",
+    ".github/copilot-instructions.md",
+    ".cursor/rules/asga.mdc",
+    "docs/architecture.md",
+    "skills/asga/SKILL.md",
+    "skills/asga/references/adoption-playbook.md",
+    "templates/AGENTS.md",
+    "templates/CLAUDE.md",
+    "templates/GEMINI.md",
+    "templates/copilot-instructions.md",
+    "templates/cursor-asga.mdc",
+    "examples/service-release/README.md",
+    "examples/db-migration/README.md",
+    "examples/bounded-refactor-loop/README.md"
+  ],
+  "required_doc_tokens": {
+    "AGENTS.md": [
+      "asga.policy.json",
+      "check-governance",
+      "advisory_only"
+    ],
+    "CLAUDE.md": [
+      "@AGENTS.md",
+      "asga.policy.json",
+      "check-governance"
+    ],
+    "GEMINI.md": [
+      "@./AGENTS.md",
+      "asga.policy.json"
+    ],
+    ".github/copilot-instructions.md": [
+      "asga.policy.json",
+      "check-governance",
+      "check-release"
+    ],
+    ".cursor/rules/asga.mdc": [
+      "AGENTS.md",
+      "asga.policy.json"
+    ],
+    "skills/asga/SKILL.md": [
+      "check-governance",
+      "preflight",
+      "check-writeback",
+      "check-release",
+      "advisory_only"
+    ]
+  }
+}

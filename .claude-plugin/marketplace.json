@@ -1,0 +1,21 @@
+{
+  "name": "asga-skills",
+  "owner": {
+    "name": "mutedloop"
+  },
+  "metadata": {
+    "description": "Agentic Sovereign Governance Architecture (ASGA) — deterministic runtime governance and anti-drift skill for AI coding agents",
+    "version": "0.2.0"
+  },
+  "plugins": [
+    {
+      "name": "asga",
+      "description": "Design, audit, or implement Agentic Sovereign Governance Architecture (ASGA) in software engineering repositories",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/asga"
+      ]
+    }
+  ]
+}

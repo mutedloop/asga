@@ -1,0 +1,57 @@
+{
+  "policy_version": 1,
+  "enforce_rollout_preset": false,
+  "prospective_plan_cutoff": "2026-01-01",
+  "prospective_release_cutoff": "1.2.0",
+  "protected_paths": [
+    "examples/db-migration/releases.json",
+    "examples/db-migration/deploy/*.json"
+  ],
+  "plan_rules": [
+    {
+      "field": "migration.engine",
+      "scope": "always",
+      "type": "str",
+      "enum": ["postgresql-16", "postgresql-17"]
+    },
+    {
+      "field": "migration.lock_timeout_ms",
+      "scope": "prospective",
+      "type": "int",
+      "min": 100,
+      "max": 2000,
+      "override_field": "lock_override_authorization"
+    },
+    {
+      "field": "migration.backward_compatible",
+      "scope": "prospective",
+      "type": "bool",
+      "equals": true
+    },
+    {
+      "field": "migration.backup_snapshot_verified",
+      "scope": "always",
+      "type": "bool",
+      "equals": true
+    }
+  ],
+  "metric_gates": [
+    {
+      "field": "candidate.zero_data_loss",
+      "equals": true
+    },
+    {
+      "field": "candidate.migration_duration_ms",
+      "min": 1.0,
+      "max": 5000.0
+    },
+    {
+      "field": "candidate.query_p95_ms",
+      "baseline_field": "baseline_control.query_p95_ms",
+      "max_regression_pct": 5.0
+    }
+  ],
+  "governed_docs": [
+    "examples/db-migration/README.md"
+  ]
+}

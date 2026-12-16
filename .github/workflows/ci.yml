@@ -1,0 +1,41 @@
+name: ASGA Conformance & Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run Composite ASGA Action (Dogfood action.yml + Step Summary)
+        uses: ./
+        with:
+          policy: asga.policy.json
+          release-manifest: examples/service-release/releases.json
+          skill-lock: skills-lock.asga.json
+          python-version: ${{ matrix.python-version }}
+
+      - name: Verify Zero-Code Declarative DB Migration Example
+        run: |
+          python3 -m asga preflight \
+            --plan examples/db-migration/changes/plan-2026-04-02-users-idx.json \
+            --policy examples/db-migration/asga.policy.json
+          python3 -m asga check-release \
+            --manifest examples/db-migration/releases.json \
+            --policy examples/db-migration/asga.policy.json
+
+      - name: Verify Bounded Unattended Loop Simulation
+        run: python3 examples/bounded-refactor-loop/simulate_campaign.py
+
+      - name: Run Full Unit & Adversarial Tamper Suite
+        run: python3 -m unittest discover -s tests -v

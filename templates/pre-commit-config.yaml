@@ -1,0 +1,15 @@
+# Copy to .pre-commit-config.yaml in your repository root
+repos:
+  - repo: local
+    hooks:
+      - id: asga-governance
+        name: ASGA Layer 1 & Supply-Chain Conformance
+        entry: python3 -m asga check-governance --policy asga.policy.json
+        language: system
+        pass_filenames: false
+      - id: asga-release-lineage
+        name: ASGA Layer 4 Release Manifest Lineage
+        entry: python3 -m asga check-release --manifest releases.json --policy asga.policy.json
+        language: system
+        files: ^(releases\.json|deploy/.*\.json)$
+        pass_filenames: false

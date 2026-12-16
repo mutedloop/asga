@@ -1,0 +1,10 @@
+---
+description: Agentic Sovereign Governance Architecture (ASGA) workspace pointer
+alwaysApply: true
+---
+
+# Cursor ASGA Pointer
+
+- Canonical governance rules: [AGENTS.md](../../AGENTS.md) and [asga.policy.json](../../asga.policy.json).
+- Workflow skill: [skills/asga/SKILL.md](../../skills/asga/SKILL.md).
+- Run `python3 -m asga check-governance` whenever instructions, skills, or policy constants change.

@@ -1,0 +1,12 @@
+{
+  "service": "checkout-api",
+  "release_version": "2.4.0",
+  "deployment_approved": true,
+  "human_authorization": "Approved by Platform Release Lead on 2026-03-10 after reviewing 45-minute multi-region canary metrics.",
+  "deploy_config_sha256": "e6f1a9776b03666435b270aaef310cc580b2a5216ea2e435b4763963798c97be",
+  "benchmark_report": "receipts/checkout-v240.benchmark.json",
+  "benchmark_report_sha256": "5d67afe7340e876d2d61c42ed7595a5dbbaafd604b4096bdac440977cd7e946f",
+  "assurance_receipt": "receipts/checkout-v240.assurance.json",
+  "changelog": "CHANGELOG.md",
+  "run_note": "RUN_NOTES.md"
+}

@@ -1,0 +1,17 @@
+{
+  "plan_id": "AUTH-2025-11-15",
+  "service": "auth-service",
+  "created_date": "2025-11-15",
+  "regions": [
+    "us-east-1"
+  ],
+  "canary_traffic_pct": 25,
+  "soak_minutes": 15,
+  "rollback_strategy": "blue_green_drain",
+  "slo_gates": {
+    "max_p95_latency_ms": 220.0,
+    "max_error_rate": 0.005
+  },
+  "results_summary": "Canary completed cleanly on 2025-11-15 under pre-2026 rollout rules.",
+  "decision": "Promoted auth-service v2.3.0."
+}

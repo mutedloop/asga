@@ -1,0 +1,14 @@
+{
+  "plan_id": "DBM-2026-04-02-USERS",
+  "service": "users-db-schema",
+  "created_date": "2026-04-02",
+  "migration": {
+    "engine": "postgresql-16",
+    "ddl_mode": "CREATE INDEX CONCURRENTLY",
+    "lock_timeout_ms": 1500,
+    "backward_compatible": true,
+    "backup_snapshot_verified": true
+  },
+  "results_summary": "Staging replay on 50M-row snapshot completed in 1,840ms with +1.2% query p95 delta and zero lock contention.",
+  "decision": "Approved for production schema migration v1.2.0."
+}

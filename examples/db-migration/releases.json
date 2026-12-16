@@ -1,0 +1,12 @@
+{
+  "environment": "production",
+  "services": [
+    {
+      "service": "users-db-schema",
+      "version": "1.2.0",
+      "deploy_config": "deploy/users-db.json",
+      "change_plan": "changes/plan-2026-04-02-users-idx.json",
+      "release_receipt": "receipts/users-db-v120.release.json"
+    }
+  ]
+}

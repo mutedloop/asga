@@ -1,0 +1,11 @@
+{
+  "reviewer_id": "dba-safety-review-v1",
+  "rubric_version": "2026.2",
+  "request_fingerprint": "req-dbm-users-v120",
+  "recommendation": "approve_concurrent_index",
+  "confidence": 0.96,
+  "risk_level": "low",
+  "advisory_only": true,
+  "transport": "direct_api",
+  "report_sha256": "756d44b241eaac5d50b553ee42620d5e6e2110e62ed5d1185037df7d5fe72082"
+}

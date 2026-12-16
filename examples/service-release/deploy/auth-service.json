@@ -1,0 +1,9 @@
+{
+  "service": "auth-service",
+  "version": "2.3.0",
+  "image": "ghcr.io/example-org/auth-service@sha256:1111111111111111111111111111111111111111111111111111111111111111",
+  "regions": [
+    "us-east-1"
+  ],
+  "replicas": 4
+}

@@ -1,0 +1,10 @@
+{
+  "lock_version": 1,
+  "skills": {
+    "skills/asga": {
+      "name": "asga",
+      "tree_sha256": "87005996ef0361c97f914cdbd3405b93ab66eaa921fdf8644696defcfef9d358",
+      "file_count": 3
+    }
+  }
+}

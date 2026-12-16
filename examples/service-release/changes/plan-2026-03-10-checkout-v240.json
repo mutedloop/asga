@@ -1,0 +1,18 @@
+{
+  "plan_id": "CHK-2026-03-10-V240",
+  "service": "checkout-api",
+  "created_date": "2026-03-10",
+  "regions": [
+    "us-east-1",
+    "eu-west-1"
+  ],
+  "canary_traffic_pct": 5,
+  "soak_minutes": 45,
+  "rollback_strategy": "automated_instant",
+  "slo_gates": {
+    "max_p95_latency_ms": 200.0,
+    "max_error_rate": 0.005
+  },
+  "results_summary": "45-minute multi-region canary passed: p95 improved from 158.0ms to 142.5ms, error_rate=0.0012.",
+  "decision": "Ready for human production release decision."
+}

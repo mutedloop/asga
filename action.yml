@@ -1,0 +1,70 @@
+name: "ASGA — Agentic Sovereign Governance Check"
+description: "Zero-dependency Layer 1–4 governance, SKILL.md supply-chain lock, and release-lineage verification for AI-assisted repositories."
+author: "mutedloop"
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  policy:
+    description: "Path to asga.policy.json relative to repository root"
+    required: false
+    default: "asga.policy.json"
+  release-manifest:
+    description: "Optional path to production releases.json manifest to verify (Layer 4)"
+    required: false
+    default: ""
+  skill-lock:
+    description: "Optional path to skills-lock.asga.json to verify SKILL.md tree digests"
+    required: false
+    default: ""
+  python-version:
+    description: "Python 3.11+ version to run the zero-dependency ASGA engine"
+    required: false
+    default: "3.12"
+  step-summary:
+    description: "Publish Markdown governance scorecard to GITHUB_STEP_SUMMARY ('true' or 'false')"
+    required: false
+    default: "true"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Run ASGA Governance & Lineage Checks
+      shell: bash
+      env:
+        ASGA_ACTION_PATH: ${{ github.action_path }}
+        INPUT_POLICY: ${{ inputs.policy }}
+        INPUT_MANIFEST: ${{ inputs.release-manifest }}
+        INPUT_SKILL_LOCK: ${{ inputs.skill-lock }}
+        INPUT_SUMMARY: ${{ inputs.step-summary }}
+      run: |
+        set -euo pipefail
+        export PYTHONPATH="${ASGA_ACTION_PATH}${PYTHONPATH:+:${PYTHONPATH}}"
+        export PYTHONDONTWRITEBYTECODE=1
+
+        ARGS=(status --repo-root "$GITHUB_WORKSPACE" --policy "$INPUT_POLICY" --markdown)
+        if [[ -n "$INPUT_MANIFEST" ]]; then
+          ARGS+=(--manifest "$INPUT_MANIFEST")
+        fi
+        if [[ -n "$INPUT_SKILL_LOCK" ]]; then
+          ARGS+=(--skill-lock "$INPUT_SKILL_LOCK")
+        fi
+
+        OUTPUT_FILE="$(mktemp)"
+        set +e
+        python3 -m asga "${ARGS[@]}" > "$OUTPUT_FILE"
+        EXIT_CODE=$?
+        set -e
+
+        cat "$OUTPUT_FILE"
+        if [[ "$INPUT_SUMMARY" == "true" && -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+          cat "$OUTPUT_FILE" >> "$GITHUB_STEP_SUMMARY"
+        fi
+        rm -f "$OUTPUT_FILE"
+        exit "$EXIT_CODE"

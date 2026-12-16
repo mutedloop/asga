@@ -1,0 +1,18 @@
+{
+  "environment": "production",
+  "services": [
+    {
+      "service": "auth-service",
+      "version": "2.3.0",
+      "deploy_config": "deploy/auth-service.json",
+      "change_plan": "changes/plan-2025-11-15-legacy.json"
+    },
+    {
+      "service": "checkout-api",
+      "version": "2.4.0",
+      "deploy_config": "deploy/checkout-api.json",
+      "change_plan": "changes/plan-2026-03-10-checkout-v240.json",
+      "release_receipt": "receipts/checkout-v240.release.json"
+    }
+  ]
+}
