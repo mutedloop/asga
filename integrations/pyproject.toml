@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "asga-integrations"
+version = "0.2.0"
+requires-python = ">=3.11"
+dependencies = ["asga>=0.2.0"]
+
+[project.optional-dependencies]
+mcp = ["mcp>=1.12,<2"]
+otel = ["opentelemetry-proto>=1.30,<2"]
+
+[project.scripts]
+asga-mcp = "asga_integrations.server:main"
+asga-otel = "asga_integrations.telemetry:main"
+
+[tool.setuptools]
+packages = ["asga_integrations"]

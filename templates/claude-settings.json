@@ -2,11 +2,12 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Edit|Write|MultiEdit",
+        "matcher": "^(Edit|Write|MultiEdit|NotebookEdit)$",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -m asga guard-path --claude-hook --policy asga.policy.json"
+            "command": "python3 -m asga hooks run --harness claude --repo-root \"$CLAUDE_PROJECT_DIR\"",
+            "timeout": 10
           }
         ]
       }

@@ -1,0 +1,13 @@
+{
+  "policy_version": 1,
+  "prospective_plan_cutoff": "2026-01-01",
+  "prospective_release_cutoff": "2.4.0",
+  "protected_paths": ["releases.json", "deploy/*.json"],
+  "enforce_rollout_preset": true,
+  "allowed_regions": ["us-east-1", "eu-west-1"],
+  "max_canary_traffic_pct": 10,
+  "min_soak_minutes": 30,
+  "max_p95_latency_ms": 250,
+  "max_error_rate": 0.01,
+  "assurance_transport": "direct_api"
+}

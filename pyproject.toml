@@ -29,5 +29,9 @@ Issues = "https://github.com/mutedloop/asga/issues"
 [project.scripts]
 asga = "asga.cli:main"
 
-[tool.setuptools.packages.find]
-include = ["asga*"]
+[tool.setuptools]
+packages = ["asga", "asga._starter", "asga._templates"]
+package-dir = {"asga._starter" = "skills/asga/scripts", "asga._templates" = "templates"}
+
+[tool.setuptools.package-data]
+"asga._templates" = ["*.json", "pre-commit-config.yaml"]

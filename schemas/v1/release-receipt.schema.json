@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/mutedloop/asga/main/schemas/v1/release-receipt.schema.json",
+  "title": "ASGA human-authorized release receipt v1",
+  "type": "object",
+  "required": [
+    "service", "release_version", "deployment_approved", "human_authorization",
+    "deploy_config_sha256", "benchmark_report", "benchmark_report_sha256", "run_note"
+  ],
+  "properties": {
+    "service": {"$ref": "#/$defs/text"},
+    "release_version": {"type": "string", "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "deployment_approved": {"const": true},
+    "human_authorization": {"$ref": "#/$defs/text"},
+    "deploy_config_sha256": {"$ref": "#/$defs/digest"},
+    "benchmark_report": {"$ref": "#/$defs/text"},
+    "benchmark_report_sha256": {"$ref": "#/$defs/digest"},
+    "assurance_receipt": {"$ref": "#/$defs/text"},
+    "changelog": {"$ref": "#/$defs/text", "default": "CHANGELOG.md"},
+    "run_note": {"$ref": "#/$defs/text"}
+  },
+  "$defs": {
+    "text": {"type": "string", "pattern": "\\S"},
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$", "maxLength": 64}
+  }
+}

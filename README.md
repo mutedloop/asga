@@ -1,5 +1,38 @@
 # ASGA — Agentic Sovereign Governance Architecture
 
+**Guardrails for AI coding agents.** Check change plans, protect release files,
+limit retries and verify evidence in CI. The core runs locally on Python 3.11+
+with no third-party dependencies.
+
+## See a policy stop a rollout
+
+From a fresh checkout, run the two independent fixtures below. The first requests
+25% initial traffic against a 10% limit. Expect exit 1, not a deployment.
+
+```bash
+python3 -m asga preflight --plan examples/packs/service-release/plan.fail.json --format json
+```
+
+Read `ASGA-P001` with `python3 -m asga explain ASGA-P001`. Reduce traffic in
+the proposed plan, not the policy or a historical receipt. The second fixture
+uses 5% and exits 0:
+
+```bash
+python3 -m asga preflight --plan examples/packs/service-release/plan.pass.json
+```
+
+Passing preflight does not authorize production. Instructions guide the agent,
+hooks intercept supported edits, and required CI checks verify evidence. A human
+owns the final decision. See the [architecture and threat model](docs/architecture.md).
+
+| Next step | Guide |
+| --- | --- |
+| Set up a repository or install Claude and Copilot hooks | [Onboarding](docs/onboarding.md) |
+| Customize a policy | [Starter packs](examples/packs/README.md) and [editor schemas](docs/schemas.md) |
+| Compare policies, diagnose failures and measure decisions | [Reporting and integrations](docs/reporting.md) |
+| Verify protected approvals and provenance | [Release evidence](docs/evidence.md) and [distribution verification](docs/distribution.md) |
+| Review what the checks actually establish | [Control mappings](docs/controls.md) |
+
 > **Prompt-based skills (`SKILL.md`, `AGENTS.md`, `GEMINI.md`) are advisory by design.**
 > ASGA pairs portable Agent Skills with a lightweight, zero-dependency, repo-owned runtime governance layer so autonomous coding agents move fast **without** governance drift, silent gate skips, or unauthorized production mutations.
 
@@ -120,7 +153,7 @@ The scorecard does not verify live hook installation, campaign budgets, or produ
 Because ASGA ships a zero-dependency composite [action.yml](action.yml), any repository can enforce governance, `SKILL.md` supply-chain locks, and release lineage in `.github/workflows/`—publishing a Markdown scorecard directly to the PR summary:
 
 ```yaml
-- uses: mutedloop/asga@main
+- uses: mutedloop/asga@a42e926bea3acc3d5ef82f29f730d95ca82acbb5 # v0.2.0
   with:
     policy: asga.policy.json
     release-manifest: releases.json

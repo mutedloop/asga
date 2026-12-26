@@ -1,0 +1,10 @@
+{
+  "plan_id": "API-001",
+  "service": "api",
+  "created_date": "2026-01-01",
+  "regions": ["us-east-1"],
+  "canary_traffic_pct": 5,
+  "soak_minutes": 45,
+  "rollback_strategy": "automated_instant",
+  "slo_gates": {"max_p95_latency_ms": 200, "max_error_rate": 0.005}
+}

@@ -6,7 +6,9 @@ import argparse
 import json
 from pathlib import Path
 import sys
+from typing import Any
 
+from . import audit, diagnostics, hooks, onboarding, simulation
 from .budget import (
     campaign_summary,
     init_campaign,
@@ -39,6 +41,12 @@ def build_parser() -> argparse.ArgumentParser:
         description="Agentic Sovereign Governance Architecture (ASGA) runtime checks.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
+    audit.register(sub)
+    hooks.register(sub)
+    onboarding.register(sub)
+    simulation.register(sub)
+    explain = sub.add_parser("explain", help="Look up a stable diagnostic ID")
+    explain.add_argument("code")
 
     gov = sub.add_parser("check-governance", help="Layer 1: verify docs, skills, links, and tokens")
     gov.add_argument("--repo-root", type=Path, default=Path.cwd())
@@ -118,6 +126,9 @@ def build_parser() -> argparse.ArgumentParser:
     clk.add_argument("--lockfile", type=Path, required=True)
     clk.add_argument("--json", action="store_true")
 
+    for gate in (gov, pre, wb, rel, grd, sts, clk):
+        gate.add_argument("--format", choices=("json", "sarif"), help="Structured diagnostic output")
+
     bdg = sub.add_parser("budget", help="Bounded unattended loop budget & circuit-breaker controller")
     bdg_sub = bdg.add_subparsers(dest="budget_command", required=True)
 
@@ -154,23 +165,57 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
+        if getattr(args, "format", None):
+            if getattr(args, "claude_hook", False):
+                raise ValueError("Hook output cannot be combined with --format")
+            args.json = True
         return _dispatch(args)
     except (OSError, ValueError) as exc:
-        if getattr(args, "json", False):
+        if getattr(args, "format", None) == "sarif":
+            command = "status" if args.command == "doctor" else args.command
+            source = next((getattr(args, key) for key in ("policy", "manifest", "plan", "lockfile", "file")
+                           if getattr(args, key, None)), Path("asga.policy.json"))
+            print(json.dumps(diagnostics.sarif(diagnostics.findings(command, source, [str(exc)])), indent=2))
+        elif getattr(args, "json", False):
             print(json.dumps({"ok": False, "error": str(exc)}, indent=2))
         else:
             print(f"ERROR: {exc}", file=sys.stderr)
         return 2
 
 
+def _decision(
+    args: argparse.Namespace, policy: SovereignPolicy | None, path: Path,
+    issues: list[str], payload: dict[str, Any],
+) -> None:
+    command = "status" if args.command == "doctor" else args.command
+    harness = "claude" if getattr(args, "claude_hook", False) else "cli"
+    audit.record(command, "allow" if payload["ok"] else "deny", policy, harness)
+    if args.json:
+        items = diagnostics.findings(command, path, issues)
+        report = diagnostics.sarif(items) if args.format == "sarif" else dict(payload, diagnostics=items)
+        print(json.dumps(report, indent=2))
+
+
 def _dispatch(args: argparse.Namespace) -> int:
+    if args.command == "explain":
+        print(json.dumps(diagnostics.explain(args.code), indent=2))
+        return 0
+    if args.command == "audit":
+        return audit.run(args)
+    if args.command == "hooks":
+        return hooks.run(args)
+    if args.command == "init":
+        return onboarding.run(args)
+    if args.command == "policy":
+        return simulation.run(args)
     if args.command == "check-governance":
         root = args.repo_root.expanduser().resolve()
         policy = _load_policy(args.policy, root)
         issues = check_governance_conformance(root, policy)
+        _decision(args, policy, args.policy or root / "asga.policy.json", issues, {"ok": not issues, "issues": issues})
         if args.json:
-            print(json.dumps({"ok": not issues, "issues": issues}, indent=2))
-        elif issues:
+            return int(bool(issues))
+        if issues:
             print(f"ASGA governance conformance FAILED ({len(issues)} issues):", file=sys.stderr)
             for issue in issues:
                 print(f"- {issue}", file=sys.stderr)
@@ -191,15 +236,13 @@ def _dispatch(args: argparse.Namespace) -> int:
                 historical_replay=args.historical_replay,
                 allow_legacy_canary=args.legacy_canary,
             )
-        except Exception as exc:
-            if args.json:
-                print(json.dumps({"ok": False, "error": str(exc)}, indent=2))
-            else:
+        except (OSError, ValueError) as exc:
+            _decision(args, policy, plan_path, [str(exc)], {"ok": False, "error": str(exc)})
+            if not args.json:
                 print(f"FAIL {plan_path.name}: {exc}", file=sys.stderr)
             return 1
-        if args.json:
-            print(json.dumps({"ok": True, "report": report}, indent=2))
-        else:
+        _decision(args, policy, plan_path, [], {"ok": True, "report": report})
+        if not args.json:
             extra = (
                 f"canary={report['canary_traffic_pct']}% "
                 if "canary_traffic_pct" in report
@@ -226,9 +269,8 @@ def _dispatch(args: argparse.Namespace) -> int:
             policy=policy,
         )
         ok = not errors
-        if args.json:
-            print(json.dumps({"ok": ok, "checks": checks, "errors": errors}, indent=2))
-        else:
+        _decision(args, policy, plan_path, errors, {"ok": ok, "checks": checks, "errors": errors})
+        if not args.json:
             print(f"Writeback check: {'PASS' if ok else 'FAIL'}")
             for name, passed in checks.items():
                 print(f"  [{'x' if passed else ' '}] {name}")
@@ -240,9 +282,10 @@ def _dispatch(args: argparse.Namespace) -> int:
         manifest_path = args.manifest.expanduser().resolve()
         policy = _load_policy(args.policy, manifest_path.parent)
         issues = validate_release_manifest(manifest_path, policy)
+        _decision(args, policy, manifest_path, issues, {"ok": not issues, "issues": issues})
         if args.json:
-            print(json.dumps({"ok": not issues, "issues": issues}, indent=2))
-        elif issues:
+            return int(bool(issues))
+        if issues:
             print(f"Release lineage check FAILED ({len(issues)} issues):", file=sys.stderr)
             for issue in issues:
                 print(f"- {issue}", file=sys.stderr)
@@ -272,12 +315,11 @@ def _dispatch(args: argparse.Namespace) -> int:
             ),
             manifest_path=args.manifest.expanduser().resolve() if args.manifest else None,
         )
-        if args.json:
-            print(json.dumps({"ok": allowed, "message": message}, indent=2))
-        elif allowed:
-            if not args.claude_hook:
+        _decision(args, policy, root / target_path, [] if allowed else [message], {"ok": allowed, "message": message})
+        if allowed:
+            if not args.claude_hook and not args.json:
                 print(message)
-        else:
+        elif not args.json:
             print(message, file=sys.stderr)
         # Exit 2 on Claude hook block so PreToolUse halts the tool call with stderr feedback.
         return 0 if allowed else (2 if args.claude_hook else 1)
@@ -323,9 +365,11 @@ def _dispatch(args: argparse.Namespace) -> int:
         )
         if args.strict or args.command == "doctor":
             status["ok"] = status["ok"] and status["coverage"]["complete"]
-        if args.json:
-            print(json.dumps(status, indent=2))
-        else:
+        findings = [issue for layer in status["layers"] for issue in layer["issues"]]
+        if args.strict or args.command == "doctor":
+            findings.extend(status["coverage"]["missing"].values())
+        _decision(args, policy, args.policy or root / "asga.policy.json", findings, status)
+        if not args.json:
             sys.stdout.write(render_status_markdown(status))
         return 0 if status["ok"] else 1
 
@@ -345,9 +389,10 @@ def _dispatch(args: argparse.Namespace) -> int:
         root = args.repo_root.expanduser().resolve()
         lock_path = args.lockfile.expanduser().resolve()
         issues = verify_skill_lock(root, lock_path)
+        _decision(args, None, lock_path, issues, {"ok": not issues, "issues": issues})
         if args.json:
-            print(json.dumps({"ok": not issues, "issues": issues}, indent=2))
-        elif issues:
+            return int(bool(issues))
+        if issues:
             print(f"Skill lock check FAILED ({len(issues)} issues):", file=sys.stderr)
             for issue in issues:
                 print(f"- {issue}", file=sys.stderr)
@@ -375,6 +420,9 @@ def _dispatch(args: argparse.Namespace) -> int:
                 detail=args.detail,
                 converged=args.converged,
             )
+            stage = state["branches"][args.branch]["stage"]
+            decision = stage if stage in audit.DECISIONS else ("retry" if args.outcome == "fail" else "allow")
+            audit.record("budget", decision, None)
         elif args.budget_command == "pause":
             state = pause_campaign(state_path, reason=args.reason)
         elif args.budget_command == "resume":

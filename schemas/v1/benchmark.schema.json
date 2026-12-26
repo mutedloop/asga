@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/mutedloop/asga/main/schemas/v1/benchmark.schema.json",
+  "title": "ASGA baseline-controlled benchmark report v1",
+  "type": "object",
+  "required": ["baseline_control", "candidate"],
+  "properties": {
+    "plan_id": {"type": "string", "pattern": "\\S"},
+    "service": {"type": "string", "pattern": "\\S"},
+    "window_minutes": {"type": "integer", "minimum": 1},
+    "baseline_control": {"$ref": "#/$defs/metrics"},
+    "candidate": {"$ref": "#/$defs/metrics"}
+  },
+  "$defs": {
+    "metrics": {
+      "type": "object",
+      "properties": {
+        "version": {"type": "string"},
+        "schema_version": {"type": "string"},
+        "integration_tests_passed": {"type": "boolean"},
+        "p95_latency_ms": {"type": "number", "exclusiveMinimum": 0},
+        "error_rate": {"type": "number", "minimum": 0, "maximum": 1},
+        "zero_data_loss": {"type": "boolean"},
+        "migration_duration_ms": {"type": "number", "minimum": 0},
+        "query_p95_ms": {"type": "number", "exclusiveMinimum": 0}
+      }
+    }
+  }
+}

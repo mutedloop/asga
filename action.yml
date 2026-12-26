@@ -31,7 +31,7 @@ runs:
   using: "composite"
   steps:
     - name: Set up Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
         python-version: ${{ inputs.python-version }}
 
@@ -43,28 +43,4 @@ runs:
         INPUT_MANIFEST: ${{ inputs.release-manifest }}
         INPUT_SKILL_LOCK: ${{ inputs.skill-lock }}
         INPUT_SUMMARY: ${{ inputs.step-summary }}
-      run: |
-        set -euo pipefail
-        export PYTHONPATH="${ASGA_ACTION_PATH}${PYTHONPATH:+:${PYTHONPATH}}"
-        export PYTHONDONTWRITEBYTECODE=1
-
-        ARGS=(status --repo-root "$GITHUB_WORKSPACE" --policy "$INPUT_POLICY" --markdown)
-        if [[ -n "$INPUT_MANIFEST" ]]; then
-          ARGS+=(--manifest "$INPUT_MANIFEST")
-        fi
-        if [[ -n "$INPUT_SKILL_LOCK" ]]; then
-          ARGS+=(--skill-lock "$INPUT_SKILL_LOCK")
-        fi
-
-        OUTPUT_FILE="$(mktemp)"
-        set +e
-        python3 -m asga "${ARGS[@]}" > "$OUTPUT_FILE"
-        EXIT_CODE=$?
-        set -e
-
-        cat "$OUTPUT_FILE"
-        if [[ "$INPUT_SUMMARY" == "true" && -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
-          cat "$OUTPUT_FILE" >> "$GITHUB_STEP_SUMMARY"
-        fi
-        rm -f "$OUTPUT_FILE"
-        exit "$EXIT_CODE"
+      run: bash "$ASGA_ACTION_PATH/scripts/ci_action.sh"
