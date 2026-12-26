@@ -463,6 +463,32 @@ class AsgaGovernanceTests(unittest.TestCase):
         md = render_status_markdown(status)
         self.assertIn("## ASGA Governance Scorecard — `PASS`", md)
 
+    def test_partial_scorecard_only_fails_in_strict_mode(self) -> None:
+        for args, expected in [(["status"], 0), (["status", "--strict"], 1), (["doctor"], 1)]:
+            with self.subTest(args=args), mock.patch("sys.stdout", new_callable=io.StringIO) as output:
+                self.assertEqual(expected, cli_main([*args, "--repo-root", str(REPO_ROOT), "--json"]))
+                report = json.loads(output.getvalue())
+                self.assertEqual(expected == 0, report["ok"])
+                self.assertTrue(report["configured_checks_ok"])
+                self.assertEqual(["release_lineage"], list(report["coverage"]["missing"]))
+                self.assertIn("--manifest", render_status_markdown(report))
+
+    def test_doctor_distinguishes_missing_inputs_from_failed_checks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch("sys.stdout", new_callable=io.StringIO) as output:
+                self.assertEqual(1, cli_main(["doctor", "--repo-root", tmp, "--json"]))
+                self.assertEqual(
+                    {"documents", "skill_lock", "release_lineage"},
+                    set(json.loads(output.getvalue())["coverage"]["missing"]),
+                )
+            for manifest, expected in [(self.example_dir / "releases.json", 0), (Path(tmp) / "missing.json", 1)]:
+                with self.subTest(manifest=manifest), mock.patch("sys.stdout", new_callable=io.StringIO) as output:
+                    args = ["doctor", "--repo-root", str(REPO_ROOT), "--manifest", str(manifest), "--json"]
+                    self.assertEqual(expected, cli_main(args))
+                    report = json.loads(output.getvalue())
+                    self.assertTrue(report["coverage"]["complete"])
+                    self.assertEqual(expected == 0, report["configured_checks_ok"])
+
     def test_enhancement4_composite_github_action_manifest(self) -> None:
         action_text = (REPO_ROOT / "action.yml").read_text(encoding="utf-8")
         for token in ('using: "composite"', "GITHUB_STEP_SUMMARY", "release-manifest", "skill-lock"):

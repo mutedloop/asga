@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/mutedloop/asga/main/schemas/v1/plan.schema.json",
+  "title": "ASGA change plan v1",
+  "type": "object",
+  "required": ["service", "created_date"],
+  "properties": {
+    "plan_id": {"$ref": "#/$defs/text", "description": "Stable identifier for writeback and release lineage."},
+    "service": {"$ref": "#/$defs/text"},
+    "created_date": {"type": "string", "format": "date", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+    "regions": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/text"}},
+    "canary_traffic_pct": {"type": "integer", "minimum": 1, "maximum": 100},
+    "soak_minutes": {"type": "integer", "minimum": 0},
+    "rollback_strategy": {"enum": ["automated_instant", "blue_green_drain"]},
+    "slo_gates": {
+      "type": "object",
+      "required": ["max_p95_latency_ms", "max_error_rate"],
+      "properties": {
+        "max_p95_latency_ms": {"type": "number", "exclusiveMinimum": 0},
+        "max_error_rate": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    },
+    "canary_override_authorization": {"$ref": "#/$defs/text"},
+    "soak_override_authorization": {"$ref": "#/$defs/text"},
+    "migration": {
+      "type": "object",
+      "properties": {
+        "engine": {"$ref": "#/$defs/text"},
+        "ddl_mode": {"$ref": "#/$defs/text"},
+        "lock_timeout_ms": {"type": "integer", "minimum": 0},
+        "backward_compatible": {"type": "boolean"},
+        "backup_snapshot_verified": {"type": "boolean"}
+      }
+    },
+    "lock_override_authorization": {"$ref": "#/$defs/text"},
+    "assurance_waiver": {"$ref": "#/$defs/text"},
+    "results_summary": {"$ref": "#/$defs/text"},
+    "decision": {"$ref": "#/$defs/text"}
+  },
+  "if": {"anyOf": [{"required": ["canary_traffic_pct"]}, {"required": ["slo_gates"]}]},
+  "then": {"required": ["regions", "canary_traffic_pct", "soak_minutes", "rollback_strategy", "slo_gates"]},
+  "$defs": {"text": {"type": "string", "pattern": "\\S"}}
+}

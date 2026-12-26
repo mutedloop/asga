@@ -75,6 +75,72 @@ def parse_semver(version: str | None) -> tuple[int, int, int] | None:
 
 
 @dataclass(frozen=True)
+class ApprovalRule:
+    cutoff: str
+    reviewer_ids: tuple[str, ...]
+    max_age_seconds: int
+
+
+@dataclass(frozen=True)
+class SigstoreRule:
+    cutoff: str
+    issuer: str
+    identity: str
+
+
+@dataclass(frozen=True)
+class ReleaseEvidence:
+    repository: str
+    workflow: str
+    environment: str
+    approval: ApprovalRule | None
+    sigstore: SigstoreRule | None
+
+    @classmethod
+    def parse(cls, raw: Any, release_cutoff: str) -> ReleaseEvidence:
+        def check_fields(obj: Any, fields: set[str]) -> None:
+            if not isinstance(obj, dict) or set(obj) != fields:
+                raise ValueError(f"release_evidence expected fields: {sorted(fields)}")
+
+        def text(obj: dict, key: str) -> str:
+            value = nonempty_str(obj[key])
+            if not value or value != obj[key]:
+                raise ValueError(f"invalid release_evidence {key}")
+            return value
+
+        def cutoff(obj: dict) -> str:
+            version = text(obj, "cutoff")
+            minimum = parse_semver(release_cutoff)
+            parsed = parse_semver(version)
+            if not minimum or not parsed or parsed < minimum:
+                raise ValueError("release_evidence cutoff must be >= prospective_release_cutoff")
+            return version
+
+        if not isinstance(raw, dict) or not {"approval", "sigstore"}.intersection(raw):
+            raise ValueError("release_evidence requires approval or sigstore")
+        optional = raw.keys() & {"approval", "sigstore"}
+        check_fields(raw, {"repository", "workflow", "environment"} | optional)
+        approval = sigstore = None
+        if "approval" in raw:
+            rule = raw["approval"]
+            check_fields(rule, {"cutoff", "reviewer_ids", "max_age_seconds"})
+            ids, age = rule["reviewer_ids"], rule["max_age_seconds"]
+            if not isinstance(ids, list) or not ids or not all(
+                isinstance(i, str) and re.fullmatch(r"[1-9][0-9]*", i) for i in ids
+            ):
+                raise ValueError("release_evidence reviewer_ids must be positive decimal strings")
+            if type(age) is not int or age <= 0:
+                raise ValueError("release_evidence max_age_seconds must be a positive integer")
+            approval = ApprovalRule(cutoff(rule), tuple(ids), age)
+        if "sigstore" in raw:
+            rule = raw["sigstore"]
+            check_fields(rule, {"cutoff", "issuer", "identity"})
+            sigstore = SigstoreRule(cutoff(rule), text(rule, "issuer"), text(rule, "identity"))
+        return cls(text(raw, "repository"), text(raw, "workflow"), text(raw, "environment"),
+                   approval, sigstore)
+
+
+@dataclass(frozen=True)
 class SovereignPolicy:
     """Canonical machine-checked governance contract for a repository."""
 
@@ -105,10 +171,20 @@ class SovereignPolicy:
     metric_gates: tuple[dict[str, Any], ...] = ()
     governed_docs: tuple[str, ...] = ()
     required_doc_tokens: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    release_evidence: ReleaseEvidence | None = None
 
     @classmethod
     def from_json(cls, path: Path) -> SovereignPolicy:
-        raw: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+        return cls.from_dict(json.loads(path.read_text(encoding="utf-8")))
+
+    @classmethod
+    def from_dict(cls, raw: dict[str, Any]) -> SovereignPolicy:
+        if not isinstance(raw, dict):
+            raise ValueError("policy must be a JSON object")
+        cutoff = str(raw.get("prospective_release_cutoff", "2.4.0"))
+        evidence = None
+        if "release_evidence" in raw:
+            evidence = ReleaseEvidence.parse(raw["release_evidence"], cutoff)
         tokens = {
             str(doc): tuple(str(tok) for tok in tok_list)
             for doc, tok_list in raw.get("required_doc_tokens", {}).items()
@@ -120,7 +196,7 @@ class SovereignPolicy:
         return cls(
             policy_version=int(raw.get("policy_version", 1)),
             prospective_plan_cutoff=str(raw.get("prospective_plan_cutoff", "2026-01-01")),
-            prospective_release_cutoff=str(raw.get("prospective_release_cutoff", "2.4.0")),
+            prospective_release_cutoff=cutoff,
             allowed_regions=tuple(raw.get("allowed_regions", ("us-east-1", "eu-west-1"))),
             max_canary_traffic_pct=int(raw.get("max_canary_traffic_pct", 10)),
             min_soak_minutes=int(raw.get("min_soak_minutes", 30)),
@@ -140,6 +216,7 @@ class SovereignPolicy:
             metric_gates=tuple(dict(gate) for gate in raw.get("metric_gates", ())),
             governed_docs=tuple(raw.get("governed_docs", ())),
             required_doc_tokens=tokens,
+            release_evidence=evidence,
         )
 
     def is_prospective_plan_date(self, plan_date: str | None) -> bool:

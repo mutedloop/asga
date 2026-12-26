@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/mutedloop/asga/main/schemas/v1/campaign-state.schema.json",
+  "title": "ASGA bounded campaign ledger v1",
+  "type": "object",
+  "required": [
+    "schema_version", "campaign_name", "authorization", "deployment_authority",
+    "created_at", "updated_at", "paused", "paused_at", "paused_seconds_accumulated",
+    "budget", "branches", "events"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "campaign_name": {"$ref": "#/$defs/slug"},
+    "authorization": {"const": "bounded_unattended_work_only"},
+    "deployment_authority": {"const": "human_only_outside_loop"},
+    "created_at": {"$ref": "#/$defs/timestamp"},
+    "updated_at": {"$ref": "#/$defs/timestamp"},
+    "paused": {"type": "boolean"},
+    "paused_at": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/timestamp"}]},
+    "paused_seconds_accumulated": {"type": "number", "minimum": 0},
+    "budget": {
+      "type": "object",
+      "required": ["max_iterations", "max_retries_per_stage", "max_wall_minutes"],
+      "properties": {
+        "max_iterations": {"type": "integer", "minimum": 1},
+        "max_retries_per_stage": {"type": "integer", "minimum": 0},
+        "max_wall_minutes": {"type": "integer", "minimum": 1}
+      }
+    },
+    "branches": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"$ref": "#/$defs/slug"},
+      "additionalProperties": {
+        "type": "object",
+        "required": ["stage", "iterations_completed", "stage_failures", "reason"],
+        "properties": {
+          "stage": {
+            "oneOf": [
+              {"$ref": "#/$defs/stage"},
+              {"enum": ["blocked", "budget_exhausted", "awaiting_human_approval"]}
+            ]
+          },
+          "iterations_completed": {"type": "integer", "minimum": 0},
+          "stage_failures": {
+            "type": "object",
+            "propertyNames": {"$ref": "#/$defs/stage"},
+            "additionalProperties": {"type": "integer", "minimum": 1}
+          },
+          "reason": {"type": "string", "pattern": "\\S"}
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["at", "branch", "action", "detail"],
+        "properties": {
+          "at": {"$ref": "#/$defs/timestamp"},
+          "branch": {"oneOf": [{"const": "*"}, {"$ref": "#/$defs/slug"}]},
+          "action": {
+            "enum": [
+              "init", "pause", "resume", "wall_budget_exhausted", "stage_retry_scheduled",
+              "circuit_breaker_blocked", "plan:pass", "preflight:pass", "execute:pass",
+              "verify:pass", "writeback:pass"
+            ]
+          },
+          "detail": {"type": "string", "pattern": "\\S"}
+        }
+      }
+    }
+  },
+  "if": {"properties": {"paused": {"const": true}}},
+  "then": {"properties": {"paused_at": {"$ref": "#/$defs/timestamp"}}},
+  "else": {"properties": {"paused_at": {"type": "null"}}},
+  "$defs": {
+    "timestamp": {"type": "string", "format": "date-time"},
+    "slug": {"type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$"},
+    "stage": {"enum": ["plan", "preflight", "execute", "verify", "writeback"]}
+  }
+}

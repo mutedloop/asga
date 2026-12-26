@@ -13,9 +13,11 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.11", "3.12", "3.13"]
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Run Composite ASGA Action (Dogfood action.yml + Step Summary)
         uses: ./
@@ -37,5 +39,49 @@ jobs:
       - name: Verify Bounded Unattended Loop Simulation
         run: python3 examples/bounded-refactor-loop/simulate_campaign.py
 
+      - name: Install schema test dependency (development only)
+        run: python3 -m pip install 'jsonschema>=4.18,<5'
+
       - name: Run Full Unit & Adversarial Tamper Suite
         run: python3 -m unittest discover -s tests -v
+
+      - name: Check governance decisions and hook parity
+        run: python3 -m benchmarks.governance
+
+      - name: Test optional MCP and OpenTelemetry integrations
+        if: matrix.python-version == '3.12'
+        run: |
+          python -m pip install . './integrations[mcp,otel]'
+          python -m unittest discover -s integrations/tests -v
+
+  consumer:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: engine
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Compare clean builds
+        working-directory: engine
+        run: |
+          python3 -m venv .build-env
+          .build-env/bin/python -m pip install -r scripts/ci_build.txt
+          .build-env/bin/python scripts/ci_build.py
+      - name: Test installed CLI in separate fixture repository
+        run: bash engine/scripts/ci_consumer.sh engine
+      - name: Check fixture using composite action
+        uses: ./engine
+        with:
+          policy: consumer.json
+      - run: rm CONSUMER.md
+      - name: Reject drift using composite action
+        id: drift
+        continue-on-error: true
+        uses: ./engine
+        with:
+          policy: consumer.json
+      - name: Require gate failure
+        run: test "${{ steps.drift.outcome }}" = failure

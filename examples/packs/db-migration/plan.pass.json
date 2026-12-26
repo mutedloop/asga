@@ -1,0 +1,11 @@
+{
+  "plan_id": "INDEX-001",
+  "service": "users-db",
+  "created_date": "2026-01-01",
+  "migration": {
+    "engine": "postgresql-16",
+    "lock_timeout_ms": 1500,
+    "backward_compatible": true,
+    "backup_snapshot_verified": true
+  }
+}

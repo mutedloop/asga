@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/mutedloop/asga/main/schemas/v1/skill-lock.schema.json",
+  "title": "ASGA skill tree lock v1",
+  "type": "object",
+  "required": ["lock_version", "skills"],
+  "properties": {
+    "lock_version": {"const": 1},
+    "skills": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"pattern": "\\S"},
+      "additionalProperties": {
+        "type": "object",
+        "required": ["name", "tree_sha256", "file_count"],
+        "properties": {
+          "name": {"type": "string", "pattern": "\\S"},
+          "tree_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "maxLength": 64},
+          "file_count": {"type": "integer", "minimum": 1}
+        }
+      }
+    }
+  }
+}

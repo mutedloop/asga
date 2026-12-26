@@ -231,4 +231,11 @@ def validate_release_manifest(
         for err in wb_errors:
             issues.append(f"{name} ({version}) writeback check failed: {err}")
 
+        if policy.release_evidence and report_path.is_file():
+            from .evidence import check_evidence
+
+            for err in check_evidence(base_dir, entry, raw.get("environment"), policy,
+                                      actual_cfg_sha, plan_path, report_path, receipt_path):
+                issues.append(f"{name} ({version}): {err}")
+
     return issues

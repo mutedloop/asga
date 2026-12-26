@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/mutedloop/asga/main/schemas/v1/assurance-receipt.schema.json",
+  "title": "ASGA advisory assurance receipt v1",
+  "type": "object",
+  "required": [
+    "reviewer_id", "rubric_version", "request_fingerprint", "recommendation",
+    "confidence", "risk_level", "advisory_only", "transport", "report_sha256"
+  ],
+  "properties": {
+    "reviewer_id": {"$ref": "#/$defs/text"},
+    "rubric_version": {"$ref": "#/$defs/text"},
+    "request_fingerprint": {"$ref": "#/$defs/text"},
+    "recommendation": {"$ref": "#/$defs/text"},
+    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+    "risk_level": {"$ref": "#/$defs/text"},
+    "advisory_only": {"const": true},
+    "transport": {"$ref": "#/$defs/text", "default": "direct_api"},
+    "report_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "maxLength": 64}
+  },
+  "$defs": {"text": {"type": "string", "pattern": "\\S"}}
+}

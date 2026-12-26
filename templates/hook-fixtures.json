@@ -1,0 +1,13 @@
+{
+  "protected_paths": ["deploy/*.json"],
+  "copilot": [
+    {"expected": "allow", "request": {"toolName": "create", "toolArgs": "{\"path\":\"notes.md\"}"}},
+    {"expected": "deny", "request": {"toolName": "edit", "toolArgs": "{\"path\":\"../outside\"}"}},
+    {"expected": "require-human", "request": {"toolName": "edit", "toolArgs": "{\"path\":\"deploy/prod.json\"}"}}
+  ],
+  "claude": [
+    {"expected": "allow", "request": {"tool_name": "Write", "tool_input": {"file_path": "notes.md"}}},
+    {"expected": "deny", "request": {"tool_name": "Edit", "tool_input": {"file_path": "../outside"}}},
+    {"expected": "require-human", "request": {"tool_name": "MultiEdit", "tool_input": {"file_path": "deploy/prod.json"}}}
+  ]
+}

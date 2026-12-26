@@ -2,6 +2,10 @@
 repos:
   - repo: local
     hooks:
+      - id: asga-protected-paths
+        name: ASGA protected paths
+        entry: python3 -m asga hooks pre-commit --
+        language: system
       - id: asga-governance
         name: ASGA Layer 1 & Supply-Chain Conformance
         entry: python3 -m asga check-governance --policy asga.policy.json
