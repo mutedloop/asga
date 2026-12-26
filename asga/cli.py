@@ -90,7 +90,11 @@ def build_parser() -> argparse.ArgumentParser:
     mnt.add_argument("--policy", type=Path, default=None)
     mnt.add_argument("--json", action="store_true")
 
-    sts = sub.add_parser("status", help="Single-pane governance scorecard (--markdown for PRs/CI)")
+    sts = sub.add_parser(
+        "status", aliases=["doctor"],
+        help="Governance scorecard (doctor requires complete scorecard coverage)",
+    )
+    sts.add_argument("--strict", action="store_true", help="Fail on incomplete coverage (default for doctor)")
     sts.add_argument("--repo-root", type=Path, default=Path.cwd())
     sts.add_argument("--policy", type=Path, default=None)
     sts.add_argument("--manifest", type=Path, default=None)
@@ -308,7 +312,7 @@ def _dispatch(args: argparse.Namespace) -> int:
             )
         return 0
 
-    if args.command == "status":
+    if args.command in ("status", "doctor"):
         root = args.repo_root.expanduser().resolve()
         policy = _load_policy(args.policy, root)
         status = collect_governance_status(
@@ -317,6 +321,8 @@ def _dispatch(args: argparse.Namespace) -> int:
             manifest_path=args.manifest.expanduser().resolve() if args.manifest else None,
             skill_lock_path=args.skill_lock.expanduser().resolve() if args.skill_lock else None,
         )
+        if args.strict or args.command == "doctor":
+            status["ok"] = status["ok"] and status["coverage"]["complete"]
         if args.json:
             print(json.dumps(status, indent=2))
         else:

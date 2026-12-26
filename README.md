@@ -98,6 +98,23 @@ python3 -m unittest discover -s tests -v
 
 ---
 
+## Check scorecard coverage
+
+```bash
+python3 -m asga doctor --manifest examples/service-release/releases.json
+python3 -m asga status --strict --json --manifest examples/service-release/releases.json
+```
+
+`status` fails on failed checks but allows omitted inputs. `doctor` and `status --strict`
+also exit 1 if document checks, a skill lock, or a release manifest are not configured.
+The Markdown report lists missing inputs and how to supply them. In JSON, `ok` reflects
+the command verdict, `configured_checks_ok` reports the checks that ran, and
+`coverage.complete` means all scorecard inputs were supplied, not that they passed.
+A supplied but nonexistent manifest is a failed check, not an omission.
+
+Preflight and writeback are evaluated through release lineage only where applicable.
+The scorecard does not verify live hook installation, campaign budgets, or production readiness.
+
 ## 3-Line GitHub Action for Any Language Repo (TS / Go / Rust / Python)
 
 Because ASGA ships a zero-dependency composite [action.yml](action.yml), any repository can enforce governance, `SKILL.md` supply-chain locks, and release lineage in `.github/workflows/`—publishing a Markdown scorecard directly to the PR summary:
